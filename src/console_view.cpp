@@ -20,68 +20,56 @@ ConsoleView::ConsoleView() {
 		InitColor(kGrassColor, 107, COLOR_GREEN);
 		InitColor(kSwampColor, 30, COLOR_CYAN);
 		InitColor(kHintColor, 244, COLOR_WHITE);
+		InitColor(kEnemyHighlightColor, 231, COLOR_WHITE, COLOR_RED);
+		InitColor(kWallHighlightColor, 231, COLOR_WHITE, COLOR_BLUE);
+		InitColor(kStatusHighlightColor, 16, COLOR_BLACK, COLOR_MAGENTA);
 	}
 }
 
 ConsoleView::~ConsoleView() { endwin(); }
 
 void ConsoleView::Draw(const Field& field, const FogOfWar& fog_of_war,
-                       int turn) {
+                       const Inventory& inventory, int turn) {
 	erase();
 	DrawBorder(field.GetWidth(), field.GetHeight());
 	for (int y = 0; y < field.GetHeight(); ++y) {
 		for (int x = 0; x < field.GetWidth(); ++x) {
-			if (!fog_of_war.IsVisible(x, y)) {
-				if (fog_of_war.IsKnownWall(x, y)) {
-					PrintCell(x, y, "#");
-				} else if (fog_of_war.IsKnownFactory(x, y)) {
-					PrintCell(x, y, "F", kFactoryColor, true);
-				}
-				continue;
-			}
-			const Robot* robot = field.GetRobotAt(x, y);
-			if (field.GetFactoryAt(x, y) != nullptr) {
-				PrintCell(x, y, "F", kFactoryColor, true);
-			} else if (robot != nullptr) {
-				if (robot->GetTeam() == Robot::Team::kPlayer) {
-					PrintCell(x, y, "@", kPlayerColor, true);
-				} else {
-					PrintCell(x, y, "E", kEnemyColor, true);
-				}
-			} else if (!field.IsPassable(x, y)) {
-				PrintCell(x, y, "#", kWallColor);
-			} else if (field.GetDifficulty(x, y) == Field::kSwamp) {
-				PrintCell(x, y, "~", kSwampColor);
-			} else if (field.GetDifficulty(x, y) == Field::kGrass) {
-				PrintCell(x, y, ",", kGrassColor);
-			} else {
-				PrintCell(x, y, ".", kFloorColor);
-			}
+			DrawCell(field, fog_of_war, x, y);
 		}
 	}
 
 	int row = field.GetHeight() + 3;
-	std::string turn_line = "Turn " + std::to_string(turn);
 	if (const Robot* player = field.GetPlayer()) {
-		Print(row, 0,
-		      "HP " + std::to_string(player->GetHealth().GetCurrent()) + "/" +
-		          std::to_string(player->GetHealth().GetMaximum()) +
-		          "  Energy " +
-		          std::to_string(player->GetEnergy().GetCurrent()) + "/" +
-		          std::to_string(player->GetEnergy().GetMaximum()) +
-		          "  Attack " + std::to_string(player->GetAttack()) +
-		          "  Speed " + std::to_string(player->GetSpeed()) + "  Rank " +
-		          std::to_string(player->GetRank()) + " (" +
-		          std::to_string(player->GetExperience()) + "/" +
-		          std::to_string(player->GetExperienceToRankUp()) + ")");
+		DrawPlayerInfo(*player, row);
 	}
-	turn_line += "  Enemies " + std::to_string(field.GetEnemies().size()) +
-	             "  Factories " + std::to_string(field.GetFactories().size());
-	Print(row + 1, 0, turn_line);
-	Print(row + 2, 0,
-	      "wasd - dash, Shift+WASD - one step, Space - skip, Q - quit",
+	Print(row + 1, 0,
+	      "Turn " + std::to_string(turn) + "  Enemies " +
+	          std::to_string(field.GetEnemyCount()) + "  Factories " +
+	          std::to_string(field.GetFactoryCount()) +
+	          "  View: " + GetModeName());
+	DrawInventory(inventory, row + 4);
+	Print(row + 5, 0,
+	      "wasd dash, WASD step, 1-4 ability, e items, v view, Space skip, "
+	      "q quit",
 	      kHintColor);
-	message_row_ = row + 4;
+	message_row_ = row + 7;
+	refresh();
+}
+
+void ConsoleView::DrawCursor(int x, int y) {
+	mvchgat(y + 1, (x + 1) * 2, 1, A_REVERSE, 0, nullptr);
+	refresh();
+}
+
+void ConsoleView::ShowMenu(const std::string& title,
+                           const std::vector<std::string>& options) {
+	erase();
+	Print(1, 2, title, kFactoryColor, true);
+	int count = static_cast<int>(options.size());
+	for (int i = 0; i < count; ++i) {
+		Print(3 + i, 2, std::to_string(i + 1) + ". " + options[i]);
+	}
+	Print(4 + count, 2, "Press the number of an option", kHintColor);
 	refresh();
 }
 
@@ -90,10 +78,28 @@ void ConsoleView::ShowMessage(const std::string& message) {
 	refresh();
 }
 
+void ConsoleView::NextMode() {
+	switch (mode_) {
+		case Mode::kStandard:
+			mode_ = Mode::kEnemies;
+			break;
+		case Mode::kEnemies:
+			mode_ = Mode::kWalls;
+			break;
+		case Mode::kWalls:
+			mode_ = Mode::kStatuses;
+			break;
+		case Mode::kStatuses:
+			mode_ = Mode::kStandard;
+			break;
+	}
+}
+
 int ConsoleView::ReadKey() { return getch(); }
 
-void ConsoleView::InitColor(short pair, short color_256, short color_8) {
-	init_pair(pair, COLORS >= 256 ? color_256 : color_8, -1);
+void ConsoleView::InitColor(short pair, short color_256, short color_8,
+                            short background) {
+	init_pair(pair, COLORS >= 256 ? color_256 : color_8, background);
 }
 
 void ConsoleView::DrawBorder(int width, int height) {
@@ -104,6 +110,103 @@ void ConsoleView::DrawBorder(int width, int height) {
 	for (int y = 1; y <= height; ++y) {
 		Print(y, 0, "#");
 		Print(y, (width + 1) * 2, "#");
+	}
+}
+
+void ConsoleView::DrawCell(const Field& field, const FogOfWar& fog_of_war,
+                           int x, int y) {
+	short wall_color = mode_ == Mode::kWalls ? kWallHighlightColor : kWallColor;
+	if (!fog_of_war.IsVisible(x, y)) {
+		if (fog_of_war.IsKnownWall(x, y)) {
+			PrintCell(x, y, "#",
+			          mode_ == Mode::kWalls ? kWallHighlightColor : 0);
+		} else if (fog_of_war.IsKnownFactory(x, y)) {
+			PrintCell(x, y, "F", kFactoryColor, true);
+		}
+		return;
+	}
+
+	const Robot* robot = field.GetRobotAt(x, y);
+	if (field.GetFactoryAt(x, y) != nullptr) {
+		PrintCell(x, y, "F", kFactoryColor, true);
+	} else if (robot != nullptr && !robot->IsEnemy()) {
+		PrintCell(x, y, "@", kPlayerColor, true);
+	} else if (robot != nullptr) {
+		PrintCell(x, y, "E",
+		          mode_ == Mode::kEnemies ? kEnemyHighlightColor : kEnemyColor,
+		          true);
+	} else if (!field.IsPassable(x, y)) {
+		PrintCell(x, y, "#", wall_color);
+	} else {
+		std::string symbol = ".";
+		short color = kFloorColor;
+		if (field.GetDifficulty(x, y) == Field::kSwamp) {
+			symbol = "~";
+			color = kSwampColor;
+		} else if (field.GetDifficulty(x, y) == Field::kGrass) {
+			symbol = ",";
+			color = kGrassColor;
+		}
+		if (mode_ == Mode::kStatuses && field.HasStatuses(x, y)) {
+			color = kStatusHighlightColor;
+		}
+		PrintCell(x, y, symbol, color);
+	}
+}
+
+void ConsoleView::DrawPlayerInfo(const Robot& player, int row) {
+	Print(row, 0,
+	      "HP " + std::to_string(player.GetHealth().GetCurrent()) + "/" +
+	          std::to_string(player.GetHealth().GetMaximum()) + "  Energy " +
+	          std::to_string(player.GetEnergy().GetCurrent()) + "/" +
+	          std::to_string(player.GetEnergy().GetMaximum()) + "  Attack " +
+	          std::to_string(player.GetAttack()) + "  Speed " +
+	          std::to_string(player.GetSpeed()) + "  Rank " +
+	          std::to_string(player.GetRank()) + " (" +
+	          std::to_string(player.GetExperience()) + "/" +
+	          std::to_string(player.GetExperienceToRankUp()) + ")");
+
+	std::string abilities = "Abilities:";
+	const AbilitySet& ability_set = player.GetAbilities();
+	for (int i = 0; i < ability_set.GetCount(); ++i) {
+		const Ability& ability = ability_set.Get(i);
+		abilities += "  " + std::to_string(i + 1) + " " + ability.GetName() +
+		             " (" + std::to_string(ability.GetEnergyCost()) + ")";
+	}
+	Print(row + 2, 0, abilities);
+
+	std::string statuses = "Statuses:";
+	const StatusSet& status_set = player.GetStatuses();
+	if (status_set.GetCount() == 0) {
+		statuses += " none";
+	}
+	for (int i = 0; i < status_set.GetCount(); ++i) {
+		const Status& status = status_set.Get(i);
+		statuses +=
+		    "  " + status.GetName() + " " + std::to_string(status.GetValue());
+	}
+	Print(row + 3, 0, statuses);
+}
+
+void ConsoleView::DrawInventory(const Inventory& inventory, int row) {
+	std::string items = "Items (" + std::to_string(inventory.GetCount()) + "/" +
+	                    std::to_string(Inventory::kCapacity) + "):";
+	for (int i = 0; i < inventory.GetCount(); ++i) {
+		items += "  " + inventory.Get(i).GetName();
+	}
+	Print(row, 0, items);
+}
+
+std::string ConsoleView::GetModeName() const {
+	switch (mode_) {
+		case Mode::kEnemies:
+			return "enemies";
+		case Mode::kWalls:
+			return "walls";
+		case Mode::kStatuses:
+			return "status cells";
+		default:
+			return "standard";
 	}
 }
 

@@ -32,7 +32,7 @@ const BoundedValue& Robot::GetHealth() const { return health_; }
 
 const BoundedValue& Robot::GetEnergy() const { return energy_; }
 
-int Robot::GetAttack() const { return attack_; }
+int Robot::GetAttack() const { return attack_ + statuses_.GetAttackBonus(); }
 
 int Robot::GetSpeed() const { return speed_; }
 
@@ -44,19 +44,32 @@ int Robot::GetExperienceToRankUp() const { return 7 + 2 * rank_; }
 
 bool Robot::IsAlive() const { return !health_.IsEmpty(); }
 
-bool Robot::CanSee(int dx, int dy) const {
-	return std::abs(dx) <= vision_ && std::abs(dy) <= vision_;
+bool Robot::IsInRange(int x, int y, int range) const {
+	return std::abs(x - x_) <= range && std::abs(y - y_) <= range;
+}
+
+bool Robot::CanSee(int x, int y) const { return IsInRange(x, y, vision_); }
+
+int Robot::GetX() const { return x_; }
+
+int Robot::GetY() const { return y_; }
+
+void Robot::SetPosition(int x, int y) {
+	x_ = x;
+	y_ = y;
 }
 
 void Robot::InteractWith(Robot& other) {
 	if (other.team_ == team_) {
 		other.Heal(kHealAmount);
 	} else {
-		other.TakeDamage(attack_);
+		other.TakeDamage(GetAttack());
 	}
 }
 
-void Robot::TakeDamage(int damage) { health_.Decrease(damage); }
+void Robot::TakeDamage(int damage) {
+	health_.Decrease(statuses_.AbsorbDamage(damage));
+}
 
 void Robot::Heal(int amount) { health_.Increase(amount); }
 
@@ -68,7 +81,15 @@ bool Robot::SpendEnergy(int amount) {
 	return true;
 }
 
-void Robot::RestoreEnergy() { energy_.Increase(kEnergyPerTurn); }
+void Robot::RestoreEnergy(int amount) { energy_.Increase(amount); }
+
+void Robot::EndTurn() {
+	RestoreEnergy(kEnergyPerTurn);
+	int damage = statuses_.EndTurn();
+	if (damage > 0) {
+		TakeDamage(damage);
+	}
+}
 
 void Robot::AddExperience(int amount) {
 	if (amount < 0) {
@@ -87,3 +108,19 @@ void Robot::RankUp() {
 	energy_.RaiseMaximum(kEnergyPerRank);
 	attack_ += kAttackPerRank;
 }
+
+void Robot::AddAbility(const Ability& ability) { abilities_.Add(ability); }
+
+AbilitySet& Robot::GetAbilities() { return abilities_; }
+
+const AbilitySet& Robot::GetAbilities() const { return abilities_; }
+
+void Robot::AddStatus(const Status& status) { statuses_.Add(status); }
+
+const StatusSet& Robot::GetStatuses() const { return statuses_; }
+
+bool Robot::CanMove() const { return !statuses_.BlocksMove(); }
+
+bool Robot::TryBlockAbility() { return statuses_.TryBlockAbility(); }
+
+std::shared_ptr<Item> Robot::TakeItem() { return statuses_.TakeItem(); }

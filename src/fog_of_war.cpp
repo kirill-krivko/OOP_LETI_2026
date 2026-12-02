@@ -19,11 +19,9 @@ void FogOfWar::Update(const Field& field) {
 	if (player == nullptr) {
 		return;
 	}
-	int player_x = field.GetX(*player);
-	int player_y = field.GetY(*player);
 	for (int y = 0; y < height_; ++y) {
 		for (int x = 0; x < width_; ++x) {
-			if (player->CanSee(x - player_x, y - player_y)) {
+			if (player->CanSee(x, y)) {
 				visible_[y][x] = true;
 				known_walls_[y][x] = !field.IsPassable(x, y);
 				known_factories_[y][x] = field.GetFactoryAt(x, y) != nullptr;

@@ -1,7 +1,12 @@
 #ifndef ROBOT_H_
 #define ROBOT_H_
 
+#include "ability.h"
+#include "ability_set.h"
 #include "bounded_value.h"
+#include "item.h"
+#include "status.h"
+#include "status_set.h"
 
 class Robot {
 public:
@@ -20,7 +25,11 @@ public:
 	int GetExperience() const;
 	int GetExperienceToRankUp() const;
 	bool IsAlive() const;
-	bool CanSee(int dx, int dy) const;
+	bool IsInRange(int x, int y, int range) const;
+	bool CanSee(int x, int y) const;
+	int GetX() const;
+	int GetY() const;
+	void SetPosition(int x, int y);
 
 	void InteractWith(Robot& other);
 
@@ -28,9 +37,20 @@ public:
 	void Heal(int amount);
 
 	bool SpendEnergy(int amount);
-	void RestoreEnergy();
+	void RestoreEnergy(int amount);
+	void EndTurn();
 
 	void AddExperience(int amount);
+
+	void AddAbility(const Ability& ability);
+	AbilitySet& GetAbilities();
+	const AbilitySet& GetAbilities() const;
+
+	void AddStatus(const Status& status);
+	const StatusSet& GetStatuses() const;
+	bool CanMove() const;
+	bool TryBlockAbility();
+	std::shared_ptr<Item> TakeItem();
 
 private:
 	static constexpr int kHealAmount = 10;
@@ -49,6 +69,10 @@ private:
 	int speed_;
 	int rank_;
 	int experience_;
+	int x_ = 0;
+	int y_ = 0;
+	AbilitySet abilities_;
+	StatusSet statuses_;
 };
 
 #endif
