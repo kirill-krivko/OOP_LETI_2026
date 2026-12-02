@@ -1,0 +1,244 @@
+@startuml
+' UML-диаграмма классов, лабораторная работа №1 (ООП)
+skinparam classAttributeIconSize 0
+skinparam monochrome true
+skinparam dpi 200
+skinparam shadowing false
+skinparam defaultFontName DejaVu Sans
+skinparam defaultFontSize 11
+skinparam classFontStyle bold
+skinparam nodesep 40
+skinparam ranksep 50
+hide empty members
+
+class Game {
+  - {static} kFieldWidth : int = 20
+  - {static} kFieldHeight : int = 12
+  - {static} kWallChance : double = 0.2
+  - {static} kGrassChance : double = 0.15
+  - {static} kSwampChance : double = 0.07
+  - {static} kEnemyCount : int = 4
+  - {static} kExperienceForHit : int = 1
+  - {static} kExperienceForKill : int = 5
+  - view_ : ConsoleView&
+  - player_controller_ : PlayerController&
+  - random_ : std::mt19937&
+  - field_ : Field
+  - fog_of_war_ : FogOfWar
+  - enemy_controller_ : EnemyController
+  - turn_ : int
+  + Game(view, player_controller, random)
+  + Run() : void
+  - CreateWorld() : void
+  - FindFreeArea(size, x&, y&) : void
+  - PlayerTurn() : bool
+  - EnemiesTurn() : void
+  - EndTurn() : void
+  - Dash(robot&, dx, dy, max_cells) : void
+  - TryMove(robot&, dx, dy) : bool
+  - AttackFactory(robot&, factory&) : void
+  - ShowResult(message) : void
+}
+
+class PlayerController {
+  - view_ : ConsoleView&
+  + PlayerController(view)
+  + ReadCommand() : Command
+}
+
+enum "PlayerController::Command" as Command {
+  kUp
+  kDown
+  kLeft
+  kRight
+  kStepUp
+  kStepDown
+  kStepLeft
+  kStepRight
+  kSkip
+  kQuit
+}
+
+class EnemyController {
+  + ChooseMove(robot, field, dx&, dy&) : int
+  - Distance(x1, y1, x2, y2) : int
+}
+
+class ConsoleView {
+  - message_row_ : int
+  + ConsoleView()
+  + ~ConsoleView()
+  + Draw(field, fog_of_war, turn) : void
+  + ShowMessage(message) : void
+  + ReadKey() : int
+  - InitColor(pair, color_256, color_8) : void
+  - DrawBorder(width, height) : void
+  - PrintCell(x, y, text, color, bold) : void
+  - Print(row, column, text, color, bold) : void
+}
+
+class FogOfWar {
+  - width_ : int
+  - height_ : int
+  - visible_ : vector<vector<bool>>
+  - known_walls_ : vector<vector<bool>>
+  - known_factories_ : vector<vector<bool>>
+  + FogOfWar(width, height)
+  + Update(field) : void
+  + IsVisible(x, y) : bool
+  + IsKnownWall(x, y) : bool
+  + IsKnownFactory(x, y) : bool
+}
+
+class Field {
+  + {static} kMinSize : int = 5
+  + {static} kMaxSize : int = 40
+  + {static} kGrass : int = 1
+  + {static} kSwamp : int = 2
+  - width_ : int
+  - height_ : int
+  - cells_ : vector<Cell>
+  - robots_ : list<Robot>
+  - factories_ : list<Factory>
+  - player_ : Robot*
+  + Field(width, height)
+  + Contains(x, y) : bool
+  + IsPassable(x, y) : bool
+  + IsFree(x, y) : bool
+  + IsFreeArea(x, y, size) : bool
+  + GenerateWalls(random, wall_chance) : void
+  + GenerateTerrain(random, grass_chance, swamp_chance) : void
+  + GetDifficulty(x, y) : int
+  + GetStepCost(x, y) : int
+  + AddRobot(robot, x, y) : void
+  + RemoveRobot(robot&) : void
+  + MoveRobot(robot&, x, y) : void
+  + GetRobotAt(x, y) : Robot*
+  + GetPlayer() : Robot*
+  + GetEnemies() : vector<Robot*>
+  + GetEnemyCount() : int
+  + AddFactory(factory, x, y) : void
+  + RemoveFactory(factory&) : void
+  + AddRobotNear(factory, robot) : bool
+  + GetFactoryAt(x, y) : Factory*
+  + GetFactories() : vector<Factory*>
+  + GetFactoryCount() : int
+  - ToIndex(x, y) : int
+  - HasObstacleAround(x, y) : bool
+}
+
+class Cell {
+  - passable_ : bool
+  - difficulty_ : int
+  - robot_ : Robot*
+  - factory_ : Factory*
+  + IsPassable() : bool
+  + SetPassable(passable) : void
+  + GetDifficulty() : int
+  + SetDifficulty(difficulty) : void
+  + GetRobot() : Robot*
+  + SetRobot(robot) : void
+  + GetFactory() : Factory*
+  + SetFactory(factory) : void
+}
+
+class Factory {
+  + {static} kSize : int = 2
+  - production_period_ : int
+  - turns_until_production_ : int
+  - health_ : BoundedValue
+  - product_ : Robot
+  - x_ : int
+  - y_ : int
+  + Factory(production_period, max_health, product)
+  + IsDestroyed() : bool
+  + TakeDamage(damage) : void
+  + Tick() : bool
+  + Produce() : Robot
+  + GetX() : int
+  + GetY() : int
+  + SetPosition(x, y) : void
+}
+
+class Robot {
+  - {static} kHealAmount : int = 10
+  - {static} kEnergyPerTurn : int = 5
+  - {static} kHealthPerRank : int = 15
+  - {static} kEnergyPerRank : int = 10
+  - {static} kAttackPerRank : int = 3
+  - team_ : Team
+  - health_ : BoundedValue
+  - energy_ : BoundedValue
+  - attack_ : int
+  - vision_ : int
+  - speed_ : int
+  - rank_ : int
+  - experience_ : int
+  - x_ : int
+  - y_ : int
+  + Robot(team, max_health, max_energy, attack, vision, speed)
+  + GetTeam() : Team
+  + IsEnemy() : bool
+  + GetHealth() : const BoundedValue&
+  + GetEnergy() : const BoundedValue&
+  + GetAttack() : int
+  + GetSpeed() : int
+  + GetRank() : int
+  + GetExperience() : int
+  + GetExperienceToRankUp() : int
+  + IsAlive() : bool
+  + CanSee(dx, dy) : bool
+  + GetX() : int
+  + GetY() : int
+  + SetPosition(x, y) : void
+  + InteractWith(other&) : void
+  + TakeDamage(damage) : void
+  + Heal(amount) : void
+  + SpendEnergy(amount) : bool
+  + RestoreEnergy() : void
+  + AddExperience(amount) : void
+  - RankUp() : void
+}
+
+enum "Robot::Team" as Team {
+  kPlayer
+  kEnemy
+}
+
+class BoundedValue {
+  - current_ : int
+  - maximum_ : int
+  + BoundedValue(maximum)
+  + GetCurrent() : int
+  + GetMaximum() : int
+  + IsEmpty() : bool
+  + Increase(amount) : void
+  + Decrease(amount) : void
+  + RaiseMaximum(amount) : void
+  - CheckAmount(amount) : void
+}
+
+Game *-down- Field
+Game *-down- FogOfWar
+Game *-down- EnemyController
+Game o-down- ConsoleView
+Game o-down- PlayerController
+PlayerController o-right- ConsoleView
+PlayerController +-left- Command
+
+Field *-down- "*" Cell
+Field *-right- "*" Factory
+Field *-right- "*" Robot
+Cell o-right- "0..1" Robot
+Cell o-right- "0..1" Factory
+
+Factory *-right- "1" Robot : образец
+Factory *-down- BoundedValue
+Robot *-down- "2" BoundedValue
+Robot +-down- Team
+
+FogOfWar .down.> Field
+ConsoleView .down.> Field
+ConsoleView .right.> FogOfWar
+EnemyController .down.> Field
+@enduml
