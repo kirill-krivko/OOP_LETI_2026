@@ -1,0 +1,345 @@
+@startuml
+skinparam classAttributeIconSize 0
+skinparam monochrome true
+skinparam dpi 170
+skinparam shadowing false
+skinparam defaultFontName DejaVu Sans
+skinparam defaultFontSize 11
+skinparam classFontStyle bold
+skinparam nodesep 30
+skinparam ranksep 45
+hide empty members
+
+class Game {
+  - {static} kOneStatusChance : double = 0.08
+  - {static} kTwoStatusesChance : double = 0.02
+  - field_ : Field
+  - enemy_controller_ : EnemyController
+  - ability_factory_ : AbilityFactory
+  - status_factory_ : StatusFactory
+  - inventory_ : Inventory
+  - message_ : string
+  - view_ : ConsoleView&
+  - player_controller_ : PlayerController&
+  + Run() : void
+  - EquipEnemy(enemy&) : void
+  - PlayerTurn() : bool
+  - EnemiesTurn() : void
+  - EndTurn() : void
+  - Dash(robot&, dx, dy, max_cells) : void
+  - UsePlayerAbility(index) : string
+  - UseAbility(robot&, index, x, y) : AbilityResult
+  - ChooseTarget(player, range, x&, y&) : bool
+  - ChooseAbilityReward(player&, title) : void
+  - OpenInventory() : string
+  - CollectItems() : string
+  - GiveExperience(robot&, amount) : void
+  - RemoveDeadRobots(killer*) : void
+  - Render(message) : void
+}
+
+class PlayerController {
+  + ReadCommand() : Command
+  + ReadChoice(count, can_cancel = false) : int
+}
+
+enum "PlayerController::Command" as Command {
+  kUp, kDown, kLeft, kRight
+  kStepUp, kStepDown, kStepLeft, kStepRight
+  kAbility1, kAbility2, kAbility3, kAbility4
+  kConfirm, kCancel, kSwitchView, kInventory
+  kSkip, kQuit
+}
+
+class ConsoleView {
+  - mode_ : Mode
+  + Draw(field, fog_of_war, inventory, turn) : void
+  + DrawCursor(x, y) : void
+  + ShowMenu(title, options) : void
+  + NextMode() : void
+  - DrawCell(field, fog_of_war, x, y) : void
+  - DrawPlayerInfo(player, row) : void
+  - DrawInventory(inventory, row) : void
+  - GetModeName() : string
+}
+
+enum "ConsoleView::Mode" as Mode {
+  kStandard
+  kEnemies
+  kWalls
+  kStatuses
+}
+
+class EnemyController {
+  - {static} kCloseDistance : int = 2
+  + ChooseMove(robot, field, dx&, dy&) : int
+  + ChooseAbility(robot, field, index&, x&, y&) : bool
+  - NeedsHealing(robot) : bool
+  - FindTeleportTarget(robot, field, range, x&, y&) : bool
+}
+
+class Field {
+  - cells_ : vector<Cell>
+  - random_ : std::mt19937&
+  + Field(width, height, random)
+  + GenerateStatuses(factory, one_chance, two_chance) : void
+  + HasStatuses(x, y) : bool
+  + MoveRobot(robot&, x, y) : void
+  - ApplyCellStatuses(robot&) : void
+}
+
+class Cell {
+  - statuses_ : vector<shared_ptr<Status>>
+  + GetStatusCount() : int
+  + GetStatus(index) : const Status&
+  + AddStatus(status) : void
+  + RemoveStatus(index) : void
+}
+
+class Robot {
+  - abilities_ : AbilitySet
+  - statuses_ : StatusSet
+  + IsInRange(x, y, range) : bool
+  + CanSee(x, y) : bool
+  + TakeDamage(damage) : void
+  + GetAttack() : int
+  + RestoreEnergy(amount) : void
+  + EndTurn() : void
+  + AddAbility(ability) : void
+  + GetAbilities() : AbilitySet&
+  + GetAbilities() : const AbilitySet&
+  + AddStatus(status) : void
+  + GetStatuses() : const StatusSet&
+  + CanMove() : bool
+  + TryBlockAbility() : bool
+  + TakeItem() : shared_ptr<Item>
+}
+
+class AbilitySet {
+  - abilities_ : vector<shared_ptr<Ability>>
+  + AbilitySet(other : const AbilitySet&)
+  + operator=(other : const AbilitySet&) : AbilitySet&
+  + AbilitySet(other : AbilitySet&&)
+  + operator=(other : AbilitySet&&) : AbilitySet&
+  + ~AbilitySet()
+  + Add(ability) : void
+  + Find(name) : Ability*
+  + GetCount() : int
+  + Get(index) : Ability&
+  + Get(index) : const Ability&
+  - CheckIndex(index) : void
+}
+
+class StatusSet {
+  - statuses_ : vector<shared_ptr<Status>>
+  + StatusSet(other : const StatusSet&)
+  + operator=(other : const StatusSet&) : StatusSet&
+  + StatusSet(other : StatusSet&&)
+  + operator=(other : StatusSet&&) : StatusSet&
+  + ~StatusSet()
+  + Add(status) : void
+  + GetCount() : int
+  + Get(index) : const Status&
+  + BlocksMove() : bool
+  + TryBlockAbility() : bool
+  + AbsorbDamage(damage) : int
+  + GetAttackBonus() : int
+  + TakeItem() : shared_ptr<Item>
+  + EndTurn() : int
+  - RemoveExpired() : void
+}
+
+interface Ability <<interface>> {
+  + {abstract} ~Ability()
+  + {abstract} GetName() : string
+  + {abstract} GetDescription() : string
+  + {abstract} GetEnergyCost() : int
+  + {abstract} NeedsTarget() : bool
+  + {abstract} GetRange() : int
+  + {abstract} Use(user&, field&, x, y) : bool
+  + {abstract} Upgrade() : void
+  + {abstract} Clone() : shared_ptr<Ability>
+}
+
+class AreaStrike {
+  - {static} kDamage : int = 12
+  - {static} kEnergyCost : int = 15
+  - radius_ : int = 1
+}
+
+class LongStrike {
+  - {static} kRange : int = 3
+  - {static} kEnergyCost : int = 10
+  - {static} kBurningTurns : int = 2
+  - damage_ : int = 15
+}
+
+class Heal {
+  - {static} kEnergyCost : int = 15
+  - amount_ : int = 20
+}
+
+class Teleport {
+  - {static} kRange : int = 5
+  - {static} kMinEnergyCost : int = 5
+  - energy_cost_ : int = 20
+}
+
+class AbilityFactory {
+  - {static} kAbilityKinds : int = 4
+  + GetCount() : int
+  + Create(index) : shared_ptr<Ability>
+  + CreateForEnemy(random) : shared_ptr<Ability>
+}
+
+interface Status <<interface>> {
+  + {abstract} ~Status()
+  + {abstract} GetName() : string
+  + {abstract} GetValue() : int
+  + {abstract} Clone() : shared_ptr<Status>
+  + {abstract} Stack(other) : void
+  + {abstract} BlocksMove() : bool
+  + {abstract} TryBlockAbility() : bool
+  + {abstract} AbsorbDamage(damage) : int
+  + {abstract} GetAttackBonus() : int
+  + {abstract} TakeItem() : shared_ptr<Item>
+  + {abstract} EndTurn() : int
+  + {abstract} IsExpired() : bool
+}
+
+class Slow {
+  - turns_ : int
+  - just_applied_ : bool = true
+  + Slow(turns)
+}
+
+class Overload {
+  - expired_ : bool = false
+}
+
+class Burning {
+  + {static} kDamagePerTurn : int = 4
+  - turns_ : int
+  + Burning(turns)
+}
+
+class Shield {
+  - amount_ : int
+  + Shield(amount)
+}
+
+class StatusFactory {
+  - {static} kStatusKinds : int = 5
+  - {static} kSlowTurns : int = 1
+  - {static} kBurningTurns : int = 3
+  - {static} kShieldAmount : int = 10
+  - item_factory_ : ItemFactory
+  + CreateRandom(random) : shared_ptr<Status>
+}
+
+class Rage {
+  - turns_ : int
+  - bonus_ : int
+  + Rage(turns, bonus)
+}
+
+class ItemPickup {
+  - items_ : vector<shared_ptr<Item>>
+  - expired_ : bool = false
+  + ItemPickup(item)
+}
+
+interface Item <<interface>> {
+  + {abstract} ~Item()
+  + {abstract} GetName() : string
+  + {abstract} GetDescription() : string
+  + {abstract} Use(robot&) : void
+  + {abstract} Clone() : shared_ptr<Item>
+}
+
+class HealthKit {
+  - {static} kHealth : int = 30
+}
+
+class EnergyCell {
+  - {static} kEnergy : int = 25
+}
+
+class AttackBoost {
+  - {static} kBonus : int = 10
+  - {static} kTurns : int = 3
+}
+
+class Inventory {
+  + {static} kCapacity : int = 5
+  - items_ : vector<shared_ptr<Item>>
+  + Add(item) : bool
+  + GetCount() : int
+  + Get(index) : const Item&
+  + Use(index, robot&) : void
+  - CheckIndex(index) : void
+}
+
+class ItemFactory {
+  - {static} kItemKinds : int = 3
+  + CreateRandom(random) : shared_ptr<Item>
+}
+
+' ===== связи =====
+Game *-down- Field
+Game *-down- EnemyController
+Game *-down- AbilityFactory
+Game *-down- StatusFactory
+Game *-down- Inventory
+ConsoleView ..> Inventory
+Game o-left- ConsoleView
+Game o-left- PlayerController
+PlayerController o-down- ConsoleView
+PlayerController +-left- Command
+ConsoleView +-down- Mode
+
+Field *-down- "*" Cell
+Field *-down- "*" Robot
+Field ..> StatusFactory
+Cell *-down- "0..2" Status
+
+Robot *-down- AbilitySet
+Robot *-down- StatusSet
+AbilitySet *-down- "*" Ability
+StatusSet *-down- "*" Status
+
+Ability <|.down. AreaStrike
+Ability <|.down. LongStrike
+Ability <|.down. Heal
+Ability <|.down. Teleport
+Status <|.down. Slow
+Status <|.down. Overload
+Status <|.down. Burning
+Status <|.down. Shield
+Status <|.down. Rage
+Status <|.down. ItemPickup
+Item <|.down. HealthKit
+Item <|.down. EnergyCell
+Item <|.down. AttackBoost
+Inventory *-down- "0..5" Item
+ItemPickup *-down- "*" Item
+StatusFactory *-down- ItemFactory
+ItemFactory ..> Item : создаёт
+AttackBoost ..> Rage
+
+AbilityFactory ..> Ability : создаёт
+StatusFactory ..> Status : создаёт
+EnemyController ..> Ability
+AreaStrike .left.> Overload
+LongStrike .left.> Burning
+Heal .left.> Shield
+Slow -[hidden]right- Overload
+Overload -[hidden]right- Burning
+Burning -[hidden]right- Shield
+Shield -[hidden]right- Rage
+Rage -[hidden]right- ItemPickup
+ItemPickup -[hidden]right- AreaStrike
+AreaStrike -[hidden]right- LongStrike
+LongStrike -[hidden]right- Heal
+Heal -[hidden]right- Teleport
+@enduml

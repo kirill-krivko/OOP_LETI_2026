@@ -16,11 +16,17 @@ public:
 	bool Tick();
 	Robot Produce() const;
 
+	int GetX() const;
+	int GetY() const;
+	void SetPosition(int x, int y);
+
 private:
 	int production_period_;
 	int turns_until_production_;
 	BoundedValue health_;
 	Robot product_;
+	int x_ = 0;
+	int y_ = 0;
 };
 
 #endif
