@@ -2,20 +2,29 @@
 #define CONSOLE_VIEW_H_
 
 #include <string>
+#include <vector>
 
 #include "field.h"
 #include "fog_of_war.h"
+#include "inventory.h"
 
 class ConsoleView {
 public:
+	enum class Mode { kStandard, kEnemies, kWalls, kStatuses };
+
 	ConsoleView();
 	~ConsoleView();
 
 	ConsoleView(const ConsoleView&) = delete;
 	ConsoleView& operator=(const ConsoleView&) = delete;
 
-	void Draw(const Field& field, const FogOfWar& fog_of_war, int turn);
+	void Draw(const Field& field, const FogOfWar& fog_of_war,
+	          const Inventory& inventory, int turn);
+	void DrawCursor(int x, int y);
+	void ShowMenu(const std::string& title,
+	              const std::vector<std::string>& options);
 	void ShowMessage(const std::string& message);
+	void NextMode();
 	int ReadKey();
 
 private:
@@ -27,14 +36,23 @@ private:
 	static constexpr short kGrassColor = 6;
 	static constexpr short kSwampColor = 7;
 	static constexpr short kHintColor = 8;
+	static constexpr short kEnemyHighlightColor = 9;
+	static constexpr short kWallHighlightColor = 10;
+	static constexpr short kStatusHighlightColor = 11;
 
-	void InitColor(short pair, short color_256, short color_8);
+	void InitColor(short pair, short color_256, short color_8,
+	               short background = -1);
 	void DrawBorder(int width, int height);
+	void DrawCell(const Field& field, const FogOfWar& fog_of_war, int x, int y);
+	void DrawPlayerInfo(const Robot& player, int row);
+	void DrawInventory(const Inventory& inventory, int row);
+	std::string GetModeName() const;
 	void PrintCell(int x, int y, const std::string& text, short color = 0,
 	               bool bold = false);
 	void Print(int row, int column, const std::string& text, short color = 0,
 	           bool bold = false);
 
+	Mode mode_ = Mode::kStandard;
 	int message_row_ = 0;
 };
 

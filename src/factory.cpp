@@ -29,3 +29,12 @@ bool Factory::Tick() {
 }
 
 Robot Factory::Produce() const { return product_; }
+
+int Factory::GetX() const { return x_; }
+
+int Factory::GetY() const { return y_; }
+
+void Factory::SetPosition(int x, int y) {
+	x_ = x;
+	y_ = y;
+}

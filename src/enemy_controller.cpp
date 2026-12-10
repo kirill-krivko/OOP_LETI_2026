@@ -2,6 +2,9 @@
 
 #include <cstdlib>
 
+#include "heal.h"
+#include "teleport.h"
+
 int EnemyController::ChooseMove(const Robot& robot, const Field& field, int& dx,
                                 int& dy) const {
 	const Robot* player = field.GetPlayer();
@@ -9,11 +12,11 @@ int EnemyController::ChooseMove(const Robot& robot, const Field& field, int& dx,
 		return 0;
 	}
 
-	int x = field.GetX(robot);
-	int y = field.GetY(robot);
-	int target_x = field.GetX(*player);
-	int target_y = field.GetY(*player);
-	if (!robot.CanSee(target_x - x, target_y - y)) {
+	int x = robot.GetX();
+	int y = robot.GetY();
+	int target_x = player->GetX();
+	int target_y = player->GetY();
+	if (!robot.CanSee(target_x, target_y)) {
 		return 0;
 	}
 	int best_distance = Distance(x, y, target_x, target_y);
@@ -43,6 +46,66 @@ int EnemyController::ChooseMove(const Robot& robot, const Field& field, int& dx,
 		return std::abs(target_x - x);
 	}
 	return std::abs(target_y - y);
+}
+
+bool EnemyController::ChooseAbility(const Robot& robot, const Field& field,
+                                    int& index, int& target_x,
+                                    int& target_y) const {
+	const AbilitySet& abilities = robot.GetAbilities();
+	for (int i = 0; i < abilities.GetCount(); ++i) {
+		const Ability& ability = abilities.Get(i);
+		if (robot.GetEnergy().GetCurrent() < ability.GetEnergyCost()) {
+			continue;
+		}
+		if (dynamic_cast<const Heal*>(&ability) != nullptr &&
+		    NeedsHealing(robot)) {
+			index = i;
+			target_x = robot.GetX();
+			target_y = robot.GetY();
+			return true;
+		}
+		if (dynamic_cast<const Teleport*>(&ability) != nullptr &&
+		    FindTeleportTarget(robot, field, ability.GetRange(), target_x,
+		                       target_y)) {
+			index = i;
+			return true;
+		}
+	}
+	return false;
+}
+
+bool EnemyController::NeedsHealing(const Robot& robot) const {
+	return robot.GetHealth().GetCurrent() * 2 < robot.GetHealth().GetMaximum();
+}
+
+bool EnemyController::FindTeleportTarget(const Robot& robot, const Field& field,
+                                         int range, int& target_x,
+                                         int& target_y) const {
+	const Robot* player = field.GetPlayer();
+	if (player == nullptr || !robot.CanSee(player->GetX(), player->GetY())) {
+		return false;
+	}
+	int best_distance =
+	    Distance(robot.GetX(), robot.GetY(), player->GetX(), player->GetY());
+	if (best_distance <= kCloseDistance) {
+		return false;
+	}
+	bool found = false;
+	for (int y = robot.GetY() - range; y <= robot.GetY() + range; ++y) {
+		for (int x = robot.GetX() - range; x <= robot.GetX() + range; ++x) {
+			if (!field.IsFree(x, y)) {
+				continue;
+			}
+			int distance = Distance(x, y, player->GetX(), player->GetY());
+			if (distance < best_distance) {
+				best_distance = distance;
+				target_x = x;
+				target_y = y;
+				found = true;
+			}
+		}
+	}
+	return found;
 }
 
 int EnemyController::Distance(int x1, int y1, int x2, int y2) const {

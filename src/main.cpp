@@ -1,6 +1,6 @@
+#include <exception>
 #include <iostream>
 #include <random>
-#include <stdexcept>
 
 #include "console_view.h"
 #include "game.h"

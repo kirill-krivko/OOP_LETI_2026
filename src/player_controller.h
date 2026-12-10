@@ -14,6 +14,14 @@ public:
 		kStepDown,
 		kStepLeft,
 		kStepRight,
+		kAbility1,
+		kAbility2,
+		kAbility3,
+		kAbility4,
+		kConfirm,
+		kCancel,
+		kSwitchView,
+		kInventory,
 		kSkip,
 		kQuit
 	};
@@ -21,8 +29,11 @@ public:
 	explicit PlayerController(ConsoleView& view);
 
 	Command ReadCommand();
+	int ReadChoice(int count, bool can_cancel = false);
 
 private:
+	static constexpr int kEscape = 27;
+
 	ConsoleView& view_;
 };
 
