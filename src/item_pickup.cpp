@@ -1,5 +1,7 @@
 #include "item_pickup.h"
 
+#include "item.h"
+
 ItemPickup::ItemPickup(const Item& item) { items_.push_back(item.Clone()); }
 
 std::string ItemPickup::GetName() const { return "Item pickup"; }
@@ -17,14 +19,6 @@ void ItemPickup::Stack(const Status& other) {
 		              pickup->items_.end());
 	}
 }
-
-bool ItemPickup::BlocksMove() const { return false; }
-
-bool ItemPickup::TryBlockAbility() { return false; }
-
-int ItemPickup::AbsorbDamage(int damage) { return damage; }
-
-int ItemPickup::GetAttackBonus() const { return 0; }
 
 std::shared_ptr<Item> ItemPickup::TakeItem() {
 	if (items_.empty()) {

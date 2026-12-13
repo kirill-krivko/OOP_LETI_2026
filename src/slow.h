@@ -2,8 +2,14 @@
 #define SLOW_H_
 
 #include "status.h"
+#include "movement_blocker.h"
+#include "stackable_status.h"
+#include "turn_effect.h"
 
-class Slow : public Status {
+class Slow : public Status,
+             public StackableStatus,
+             public MovementBlocker,
+             public TurnEffect {
 public:
 	explicit Slow(int turns);
 
@@ -13,14 +19,11 @@ public:
 	void Stack(const Status& other) override;
 
 	bool BlocksMove() const override;
-	bool TryBlockAbility() override;
-	int AbsorbDamage(int damage) override;
-	int GetAttackBonus() const override;
-	std::shared_ptr<Item> TakeItem() override;
 	int EndTurn() override;
 	bool IsExpired() const override;
 
 private:
+	friend class SaveFile;
 	int turns_;
 	bool just_applied_ = true;
 };

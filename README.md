@@ -1,7 +1,13 @@
 ### игра и поле
 
 - `main.cpp` — запускает игру
-- `game.h` + `game.cpp` — проводит ходы и проверяет кто выиграл
+- `application.h` + `application.cpp` — главное меню и настройки новой игры
+- `game.h` — запускает уровни и обрабатывает завершение партии
+- `battle.h` + `battle.cpp` — проводит ходы и обрабатывает действия роботов
+- `battle_state.h` — хранит состояние текущей партии
+- `fixed_levels.h`, `random_levels.h`, `endless_levels.h` и `level_builder.h` + `level_builder.cpp` — загружают или строят уровни
+- `save_file.h` + `save_file.cpp` — записывает и проверяет сохранение
+- `event_log.h` + `event_log.cpp` и `file_log.h` — фильтруют события и пишут логи
 - `cell.h` — хранит то что есть на клетке
 - `field.h` + `field.cpp` — генерирует карту и размещает объекты
 - `factory.h` + `factory.cpp` — считает ходы до спавна и создаёт врагов
@@ -11,6 +17,8 @@
 ### экран и управление
 
 - `console_view.h` + `console_view.cpp` — рисует поле, меню и данные игрока
+- `configured_view.h` + `configured_view.cpp` — меняет символы и цвета по настройкам
+- `game_ui.h` + `game_ui.cpp` — передаёт команды и данные для отображения
 - `fog_of_war.h` + `fog_of_war.cpp` — обновляет видимость
 - `player_controller.h` + `player_controller.cpp` — читает клавиши и выбирает команду
 - `enemy_controller.h` + `enemy_controller.cpp` — решает, куда врагу идти и какую способность применить

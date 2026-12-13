@@ -41,6 +41,8 @@ public:
 	void EndTurn();
 
 	void AddExperience(int amount);
+	void StartAtRank(int rank);
+	void PrepareNextLevel(bool keep_statuses);
 
 	void AddAbility(const Ability& ability);
 	AbilitySet& GetAbilities();
@@ -53,6 +55,7 @@ public:
 	std::shared_ptr<Item> TakeItem();
 
 private:
+	friend class SaveFile;
 	static constexpr int kHealAmount = 10;
 	static constexpr int kEnergyPerTurn = 5;
 	static constexpr int kHealthPerRank = 15;

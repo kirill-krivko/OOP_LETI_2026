@@ -1,6 +1,9 @@
 #ifndef ENEMY_CONTROLLER_H_
 #define ENEMY_CONTROLLER_H_
 
+#include <optional>
+
+#include "ability_target.h"
 #include "field.h"
 #include "robot.h"
 
@@ -9,7 +12,7 @@ public:
 	int ChooseMove(const Robot& robot, const Field& field, int& dx,
 	               int& dy) const;
 	bool ChooseAbility(const Robot& robot, const Field& field, int& index,
-	                   int& target_x, int& target_y) const;
+	                   std::optional<AbilityTarget>& target) const;
 
 private:
 	static constexpr int kCloseDistance = 2;

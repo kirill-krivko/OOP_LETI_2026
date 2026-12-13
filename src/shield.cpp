@@ -18,10 +18,6 @@ std::shared_ptr<Status> Shield::Clone() const {
 
 void Shield::Stack(const Status& other) { amount_ += other.GetValue(); }
 
-bool Shield::BlocksMove() const { return false; }
-
-bool Shield::TryBlockAbility() { return false; }
-
 int Shield::AbsorbDamage(int damage) {
 	if (damage <= amount_) {
 		amount_ -= damage;
@@ -31,11 +27,5 @@ int Shield::AbsorbDamage(int damage) {
 	amount_ = 0;
 	return rest;
 }
-
-int Shield::GetAttackBonus() const { return 0; }
-
-std::shared_ptr<Item> Shield::TakeItem() { return nullptr; }
-
-int Shield::EndTurn() { return 0; }
 
 bool Shield::IsExpired() const { return amount_ <= 0; }

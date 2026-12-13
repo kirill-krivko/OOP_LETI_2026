@@ -1,0 +1,281 @@
+@startuml
+skinparam classAttributeIconSize 0
+skinparam monochrome true
+skinparam dpi 170
+skinparam shadowing false
+skinparam defaultFontName DejaVu Sans
+skinparam defaultFontSize 11
+skinparam classFontStyle bold
+skinparam nodesep 30
+skinparam ranksep 45
+hide empty members
+
+class Application {
+  - save_ : SaveFile
+  --
+  + Run() : void
+  - Menu<View>(input) : void
+  - Play(ui, log, state, new_game) : void
+}
+class "Game<Levels>" as Game {
+  - ui_ : GameUi&
+  - levels_ : Levels
+  - log_ : const EventLog&
+  - save_ : const SaveFile&
+  --
+  + Run(state, new_game) : unique_ptr<BattleState>
+  - NextLevel(state) : void
+  - Save(state) : string
+  - Load(message) : unique_ptr<BattleState>
+}
+class SaveFile {
+  - path_ : string
+  --
+  + Write(state) : void
+  + Read() : unique_ptr<BattleState>
+  - WriteRobot(out, robot) : void
+  - ReadRobot(input) : Robot
+  - ReadAbility(input) : shared_ptr<Ability>
+  - ReadStatus(input) : shared_ptr<Status>
+}
+class Battle {
+  - ui_ : GameUi&
+  - state_ : BattleState&
+  - log_ : const EventLog&
+  - field_ : Field&
+  - enemy_controller_ : EnemyController
+  - ability_factory_ : AbilityFactory
+  - status_factory_ : StatusFactory
+  - message_ : string
+  --
+  + Run(message) : Result
+  - PlayerTurn() : Result
+  - EnemiesTurn() : void
+  - UseAbility(robot, index, target)
+}
+class FixedLevels {
+  - builder_ : LevelBuilder
+  --
+  + HasLevel(level) : bool
+  + Build(state, player) : void
+}
+class "RandomLevels<Count>" as RandomLevels {
+  - builder_ : LevelBuilder
+  --
+  + HasLevel(level) : bool
+  + Build(state, player) : void
+}
+class EndlessLevels {
+  - builder_ : LevelBuilder
+  --
+  + HasLevel(level) : bool
+  + Build(state, player) : void
+}
+class LevelBuilder {
+  - abilities_ : AbilityFactory
+  - statuses_ : StatusFactory
+  --
+  + BuildFixed(state, player) : void
+  + BuildRandom(state, player) : void
+  - MakeEnemy(state) : Robot
+}
+class BattleState <<struct>> {
+  + mode : Mode
+  + difficulty : Difficulty
+  + modifiers : int
+  + level : int
+  + turn : int
+  + ability_used : bool
+  + random : mt19937
+  + field : unique_ptr<Field>
+  + fog : unique_ptr<FogOfWar>
+  + inventory : Inventory
+  --
+  + BattleState(engine)
+}
+class Field {
+  - width_ : int
+  - height_ : int
+  - cells_ : vector<Cell>
+  - robots_ : list<Robot>
+  - factories_ : list<Factory>
+  --
+  + AddRobot(robot, x, y) : void
+  + AddFactory(factory, x, y) : void
+  + AddCellStatus(x, y, status) : void
+}
+
+Application *-- SaveFile
+Application ..> Game
+Game --> SaveFile
+Game ..> Battle
+Game ..> FixedLevels
+Game ..> RandomLevels
+Game ..> EndlessLevels
+FixedLevels *-- LevelBuilder
+RandomLevels *-- LevelBuilder
+EndlessLevels *-- LevelBuilder
+LevelBuilder ..> BattleState
+Battle --> BattleState
+SaveFile .down.> BattleState
+BattleState *-- Field
+
+class GameUi {
+  - view_ : ConsoleView&
+  - input_ : const PlayerController&
+  --
+  + Draw(state, message) : void
+  + NextCommand() : Command
+  + ChooseTarget(state, player, range)
+}
+class PlayerController {
+  - bindings_ : map<int, Command>
+  - uses_defaults_ : bool
+  --
+  + ReadCommand() : Command
+  + ReadChoice(count, can_cancel) : int
+  + UsesDefaults() : bool
+}
+class ConsoleView {
+  - mode_ : Mode
+  - message_row_ : int
+  --
+  + Draw(field, fog, inventory, turn, level, hint)
+  + NextMode() : void
+  # GetTileStyle(mode, tile, symbol, color) : void
+}
+class ConfiguredView {
+  - styles_ : map<pair<Mode, Tile>, pair<char, short>>
+  --
+  + UsesDefaults() : bool
+  # GetTileStyle(mode, tile, symbol, color) : void
+}
+abstract class EventLog {
+  - mask_ : unsigned
+  --
+  + SetMask(mask) : void
+  + Write(level, message) : void
+  # {abstract} Path(level) : const char*
+}
+class "FileLog<Split>" as FileLog {
+  # Path(level) : const char*
+}
+GameUi --> ConsoleView
+GameUi --> PlayerController
+ConsoleView <|-- ConfiguredView
+EventLog <|-- FileLog
+Battle --> GameUi
+Battle --> EventLog
+
+class Robot {
+  - health_ : BoundedValue
+  - energy_ : BoundedValue
+  - abilities_ : AbilitySet
+  - statuses_ : StatusSet
+  --
+  + PrepareNextLevel(keep_statuses) : void
+  + TakeDamage(damage) : void
+  + EndTurn() : void
+}
+class AbilitySet {
+  - abilities_ : vector<shared_ptr<Ability>>
+  --
+  + Add(ability) : void
+  + Find(name) : Ability*
+}
+abstract class Ability {
+  + GetEnergyCost() : int
+  + Upgrade() : void
+  + Clone() : shared_ptr<Ability>
+}
+abstract class SelfAbility {
+  + {abstract} Use(robot) : bool
+}
+abstract class FieldAbility {
+  + {abstract} Use(robot, field) : bool
+}
+abstract class TargetedAbility {
+  + {abstract} Use(robot, field, target) : bool
+  + {abstract} GetRange() : int
+}
+class Heal {
+  - amount_ : int
+  --
+  + Use(robot) : bool
+}
+class AreaStrike {
+  - radius_ : int
+  --
+  + Use(robot, field) : bool
+}
+class LongStrike {
+  - damage_ : int
+  --
+  + Use(robot, field, target) : bool
+}
+class Teleport {
+  - energy_cost_ : int
+  --
+  + Use(robot, field, target) : bool
+}
+class StatusSet {
+  - statuses_ : vector<shared_ptr<Status>>
+  --
+  + Add(status) : void
+  + TryBlockAbility() : bool
+  + AbsorbDamage(damage) : int
+  + EndTurn() : int
+  - RemoveExpired() : void
+}
+abstract class Status {
+  + GetName() : string
+  + GetValue() : int
+  + Clone() : shared_ptr<Status>
+  + IsExpired() : bool
+}
+interface DamageAbsorber {
+  + AbsorbDamage(damage) : int
+}
+interface AbilityBlocker {
+  + TryBlockAbility() : bool
+}
+interface TurnEffect {
+  + EndTurn() : int
+}
+class Shield {
+  - amount_ : int
+  --
+  + AbsorbDamage(damage) : int
+}
+class Overload {
+  - expired_ : bool
+  --
+  + TryBlockAbility() : bool
+}
+class Burning {
+  - turns_ : int
+  --
+  + EndTurn() : int
+}
+Robot *-- AbilitySet
+Robot *-- StatusSet
+AbilitySet o-- "0..*" Ability
+Ability <|-- SelfAbility
+Ability <|-- FieldAbility
+Ability <|-- TargetedAbility
+SelfAbility <|-- Heal
+FieldAbility <|-- AreaStrike
+TargetedAbility <|-- LongStrike
+TargetedAbility <|-- Teleport
+StatusSet o-- "0..*" Status
+StatusSet ..> DamageAbsorber
+StatusSet ..> AbilityBlocker
+StatusSet ..> TurnEffect
+Status <|-- Shield
+Status <|-- Overload
+Status <|-- Burning
+DamageAbsorber <|.. Shield
+AbilityBlocker <|.. Overload
+TurnEffect <|.. Burning
+Field *-- "0..*" Robot
+@enduml

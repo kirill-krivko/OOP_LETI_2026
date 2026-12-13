@@ -2,8 +2,14 @@
 #define RAGE_H_
 
 #include "status.h"
+#include "attack_bonus.h"
+#include "stackable_status.h"
+#include "turn_effect.h"
 
-class Rage : public Status {
+class Rage : public Status,
+             public StackableStatus,
+             public AttackBonus,
+             public TurnEffect {
 public:
 	Rage(int turns, int bonus);
 
@@ -12,15 +18,12 @@ public:
 	std::shared_ptr<Status> Clone() const override;
 	void Stack(const Status& other) override;
 
-	bool BlocksMove() const override;
-	bool TryBlockAbility() override;
-	int AbsorbDamage(int damage) override;
 	int GetAttackBonus() const override;
-	std::shared_ptr<Item> TakeItem() override;
 	int EndTurn() override;
 	bool IsExpired() const override;
 
 private:
+	friend class SaveFile;
 	int turns_;
 	int bonus_;
 };

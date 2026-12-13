@@ -17,7 +17,7 @@ bool BoundedValue::IsEmpty() const { return current_ == 0; }
 
 void BoundedValue::Increase(int amount) {
 	CheckAmount(amount);
-	current_ = std::min(maximum_, current_ + amount);
+	current_ += std::min(maximum_ - current_, amount);
 }
 
 void BoundedValue::Decrease(int amount) {

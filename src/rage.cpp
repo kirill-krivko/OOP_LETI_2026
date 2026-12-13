@@ -18,15 +18,7 @@ std::shared_ptr<Status> Rage::Clone() const {
 
 void Rage::Stack(const Status& other) { turns_ += other.GetValue(); }
 
-bool Rage::BlocksMove() const { return false; }
-
-bool Rage::TryBlockAbility() { return false; }
-
-int Rage::AbsorbDamage(int damage) { return damage; }
-
 int Rage::GetAttackBonus() const { return bonus_; }
-
-std::shared_ptr<Item> Rage::TakeItem() { return nullptr; }
 
 int Rage::EndTurn() {
 	--turns_;

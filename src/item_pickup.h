@@ -4,8 +4,14 @@
 #include <vector>
 
 #include "status.h"
+#include "item_provider.h"
+#include "stackable_status.h"
+#include "turn_effect.h"
 
-class ItemPickup : public Status {
+class ItemPickup : public Status,
+                   public StackableStatus,
+                   public ItemProvider,
+                   public TurnEffect {
 public:
 	explicit ItemPickup(const Item& item);
 
@@ -14,15 +20,12 @@ public:
 	std::shared_ptr<Status> Clone() const override;
 	void Stack(const Status& other) override;
 
-	bool BlocksMove() const override;
-	bool TryBlockAbility() override;
-	int AbsorbDamage(int damage) override;
-	int GetAttackBonus() const override;
 	std::shared_ptr<Item> TakeItem() override;
 	int EndTurn() override;
 	bool IsExpired() const override;
 
 private:
+	friend class SaveFile;
 	std::vector<std::shared_ptr<Item>> items_;
 	bool expired_ = false;
 };

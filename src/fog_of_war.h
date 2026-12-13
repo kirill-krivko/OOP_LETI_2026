@@ -16,6 +16,7 @@ public:
 	bool IsKnownFactory(int x, int y) const;
 
 private:
+	friend class SaveFile;
 	int width_;
 	int height_;
 	std::vector<std::vector<bool>> visible_;

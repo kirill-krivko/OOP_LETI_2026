@@ -13,20 +13,18 @@ std::string LongStrike::GetDescription() const {
 
 int LongStrike::GetEnergyCost() const { return kEnergyCost; }
 
-bool LongStrike::NeedsTarget() const { return true; }
-
 int LongStrike::GetRange() const { return kRange; }
 
-bool LongStrike::Use(Robot& user, Field& field, int target_x, int target_y) {
-	if (!user.IsInRange(target_x, target_y, kRange)) {
+bool LongStrike::Use(Robot& user, Field& field, AbilityTarget target) {
+	if (!user.IsInRange(target.x, target.y, kRange)) {
 		return false;
 	}
-	Robot* target = field.GetRobotAt(target_x, target_y);
-	if (target == nullptr || target == &user) {
+	Robot* victim = field.GetRobotAt(target.x, target.y);
+	if (victim == nullptr || victim == &user) {
 		return false;
 	}
-	target->TakeDamage(damage_);
-	target->AddStatus(Burning(kBurningTurns));
+	victim->TakeDamage(damage_);
+	victim->AddStatus(Burning(kBurningTurns));
 	return true;
 }
 

@@ -49,8 +49,9 @@ int EnemyController::ChooseMove(const Robot& robot, const Field& field, int& dx,
 }
 
 bool EnemyController::ChooseAbility(const Robot& robot, const Field& field,
-                                    int& index, int& target_x,
-                                    int& target_y) const {
+                                    int& index,
+                                    std::optional<AbilityTarget>& target) const {
+	target.reset();
 	const AbilitySet& abilities = robot.GetAbilities();
 	for (int i = 0; i < abilities.GetCount(); ++i) {
 		const Ability& ability = abilities.Get(i);
@@ -60,15 +61,16 @@ bool EnemyController::ChooseAbility(const Robot& robot, const Field& field,
 		if (dynamic_cast<const Heal*>(&ability) != nullptr &&
 		    NeedsHealing(robot)) {
 			index = i;
-			target_x = robot.GetX();
-			target_y = robot.GetY();
 			return true;
 		}
-		if (dynamic_cast<const Teleport*>(&ability) != nullptr &&
-		    FindTeleportTarget(robot, field, ability.GetRange(), target_x,
-		                       target_y)) {
-			index = i;
-			return true;
+		if (const auto* teleport = dynamic_cast<const Teleport*>(&ability)) {
+			AbilityTarget destination{};
+			if (FindTeleportTarget(robot, field, teleport->GetRange(),
+			                       destination.x, destination.y)) {
+				index = i;
+				target = destination;
+				return true;
+			}
 		}
 	}
 	return false;

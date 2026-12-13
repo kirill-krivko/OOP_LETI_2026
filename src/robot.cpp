@@ -102,6 +102,24 @@ void Robot::AddExperience(int amount) {
 	}
 }
 
+void Robot::StartAtRank(int rank) {
+	if (rank < rank_) {
+		throw std::invalid_argument("rank cannot decrease");
+	}
+	int levels = rank - rank_;
+	rank_ = rank;
+	health_.RaiseMaximum(levels * kHealthPerRank);
+	energy_.RaiseMaximum(levels * kEnergyPerRank);
+	attack_ += levels * kAttackPerRank;
+}
+
+void Robot::PrepareNextLevel(bool keep_statuses) {
+	RestoreEnergy(energy_.GetMaximum() - energy_.GetCurrent());
+	if (!keep_statuses) {
+		statuses_ = StatusSet();
+	}
+}
+
 void Robot::RankUp() {
 	++rank_;
 	health_.RaiseMaximum(kHealthPerRank);
