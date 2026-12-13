@@ -1,5 +1,7 @@
 #include "area_strike.h"
 
+#include <algorithm>
+
 #include "field.h"
 #include "overload.h"
 #include "robot.h"
@@ -13,14 +15,14 @@ std::string AreaStrike::GetDescription() const {
 
 int AreaStrike::GetEnergyCost() const { return kEnergyCost; }
 
-bool AreaStrike::NeedsTarget() const { return false; }
-
-int AreaStrike::GetRange() const { return radius_; }
-
-bool AreaStrike::Use(Robot& user, Field& field, int, int) {
+bool AreaStrike::Use(Robot& user, Field& field) {
 	bool hit = false;
-	for (int y = user.GetY() - radius_; y <= user.GetY() + radius_; ++y) {
-		for (int x = user.GetX() - radius_; x <= user.GetX() + radius_; ++x) {
+	int min_y = std::max(0, user.GetY() - radius_);
+	int max_y = std::min(field.GetHeight() - 1, user.GetY() + radius_);
+	int min_x = std::max(0, user.GetX() - radius_);
+	int max_x = std::min(field.GetWidth() - 1, user.GetX() + radius_);
+	for (int y = min_y; y <= max_y; ++y) {
+		for (int x = min_x; x <= max_x; ++x) {
 			Robot* other = field.GetRobotAt(x, y);
 			if (other != nullptr && other != &user) {
 				other->TakeDamage(kDamage);

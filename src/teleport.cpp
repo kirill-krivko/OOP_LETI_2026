@@ -13,16 +13,14 @@ std::string Teleport::GetDescription() const {
 
 int Teleport::GetEnergyCost() const { return energy_cost_; }
 
-bool Teleport::NeedsTarget() const { return true; }
-
 int Teleport::GetRange() const { return kRange; }
 
-bool Teleport::Use(Robot& user, Field& field, int target_x, int target_y) {
-	if (!user.CanMove() || !user.IsInRange(target_x, target_y, kRange) ||
-	    !field.IsFree(target_x, target_y)) {
+bool Teleport::Use(Robot& user, Field& field, AbilityTarget target) {
+	if (!user.CanMove() || !user.IsInRange(target.x, target.y, kRange) ||
+	    !field.IsFree(target.x, target.y)) {
 		return false;
 	}
-	field.MoveRobot(user, target_x, target_y);
+	field.MoveRobot(user, target.x, target.y);
 	return true;
 }
 

@@ -29,7 +29,8 @@ ConsoleView::ConsoleView() {
 ConsoleView::~ConsoleView() { endwin(); }
 
 void ConsoleView::Draw(const Field& field, const FogOfWar& fog_of_war,
-                       const Inventory& inventory, int turn) {
+                       const Inventory& inventory, int turn, int level,
+                       const std::string& hint) {
 	erase();
 	DrawBorder(field.GetWidth(), field.GetHeight());
 	for (int y = 0; y < field.GetHeight(); ++y) {
@@ -43,15 +44,12 @@ void ConsoleView::Draw(const Field& field, const FogOfWar& fog_of_war,
 		DrawPlayerInfo(*player, row);
 	}
 	Print(row + 1, 0,
-	      "Turn " + std::to_string(turn) + "  Enemies " +
+	      "Level " + std::to_string(level) + "  Turn " + std::to_string(turn) + "  Enemies " +
 	          std::to_string(field.GetEnemyCount()) + "  Factories " +
 	          std::to_string(field.GetFactoryCount()) +
 	          "  View: " + GetModeName());
 	DrawInventory(inventory, row + 4);
-	Print(row + 5, 0,
-	      "wasd dash, WASD step, 1-4 ability, e items, v view, Space skip, "
-	      "q quit",
-	      kHintColor);
+	Print(row + 5, 0, hint, kHintColor);
 	message_row_ = row + 7;
 	refresh();
 }
@@ -69,7 +67,8 @@ void ConsoleView::ShowMenu(const std::string& title,
 	for (int i = 0; i < count; ++i) {
 		Print(3 + i, 2, std::to_string(i + 1) + ". " + options[i]);
 	}
-	Print(4 + count, 2, "Press the number of an option", kHintColor);
+	Print(4 + count, 2, count == 0 ? "Press any key" : "Press the number of an option",
+	      kHintColor);
 	refresh();
 }
 
@@ -95,8 +94,6 @@ void ConsoleView::NextMode() {
 	}
 }
 
-int ConsoleView::ReadKey() { return getch(); }
-
 void ConsoleView::InitColor(short pair, short color_256, short color_8,
                             short background) {
 	init_pair(pair, COLORS >= 256 ? color_256 : color_8, background);
@@ -118,40 +115,56 @@ void ConsoleView::DrawCell(const Field& field, const FogOfWar& fog_of_war,
 	short wall_color = mode_ == Mode::kWalls ? kWallHighlightColor : kWallColor;
 	if (!fog_of_war.IsVisible(x, y)) {
 		if (fog_of_war.IsKnownWall(x, y)) {
-			PrintCell(x, y, "#",
+			DrawTile(x, y, Tile::kWall, "#",
 			          mode_ == Mode::kWalls ? kWallHighlightColor : 0);
 		} else if (fog_of_war.IsKnownFactory(x, y)) {
-			PrintCell(x, y, "F", kFactoryColor, true);
+			DrawTile(x, y, Tile::kFactory, "F", kFactoryColor, true);
 		}
 		return;
 	}
 
 	const Robot* robot = field.GetRobotAt(x, y);
 	if (field.GetFactoryAt(x, y) != nullptr) {
-		PrintCell(x, y, "F", kFactoryColor, true);
+		DrawTile(x, y, Tile::kFactory, "F", kFactoryColor, true);
 	} else if (robot != nullptr && !robot->IsEnemy()) {
-		PrintCell(x, y, "@", kPlayerColor, true);
+		DrawTile(x, y, Tile::kPlayer, "@", kPlayerColor, true);
 	} else if (robot != nullptr) {
-		PrintCell(x, y, "E",
+		DrawTile(x, y, Tile::kEnemy, "E",
 		          mode_ == Mode::kEnemies ? kEnemyHighlightColor : kEnemyColor,
 		          true);
 	} else if (!field.IsPassable(x, y)) {
-		PrintCell(x, y, "#", wall_color);
+		DrawTile(x, y, Tile::kWall, "#", wall_color);
 	} else {
+		Tile tile = Tile::kFloor;
 		std::string symbol = ".";
 		short color = kFloorColor;
 		if (field.GetDifficulty(x, y) == Field::kSwamp) {
+			tile = Tile::kSwamp;
 			symbol = "~";
 			color = kSwampColor;
 		} else if (field.GetDifficulty(x, y) == Field::kGrass) {
+			tile = Tile::kGrass;
 			symbol = ",";
 			color = kGrassColor;
 		}
 		if (mode_ == Mode::kStatuses && field.HasStatuses(x, y)) {
+			tile = Tile::kStatus;
 			color = kStatusHighlightColor;
 		}
-		PrintCell(x, y, symbol, color);
+		DrawTile(x, y, tile, symbol, color);
 	}
+}
+
+void ConsoleView::GetTileStyle(Mode, Tile, std::string&, short&) const {}
+
+bool ConsoleView::InitCustomColor(short pair, short color) {
+	return has_colors() && pair < COLOR_PAIRS && init_pair(pair, color, -1) != ERR;
+}
+
+void ConsoleView::DrawTile(int x, int y, Tile tile, std::string symbol, short color,
+                           bool bold) {
+	GetTileStyle(mode_, tile, symbol, color);
+	PrintCell(x, y, symbol, color, bold);
 }
 
 void ConsoleView::DrawPlayerInfo(const Robot& player, int row) {

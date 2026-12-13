@@ -29,6 +29,9 @@ public:
 	bool IsFree(int x, int y) const;
 	bool IsFreeArea(int x, int y, int size) const;
 
+	void SetTerrain(int x, int y, bool passable, int difficulty);
+	void AddCellStatus(int x, int y, const Status& status);
+
 	void GenerateWalls(double wall_chance);
 	void GenerateTerrain(double grass_chance, double swamp_chance);
 	void GenerateStatuses(const StatusFactory& factory, double one_chance,
@@ -54,6 +57,7 @@ public:
 	int GetFactoryCount() const;
 
 private:
+	friend class SaveFile;
 	int ToIndex(int x, int y) const;
 	bool HasObstacleAround(int x, int y) const;
 	void ApplyCellStatuses(Robot& robot);

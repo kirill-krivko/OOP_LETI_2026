@@ -20,14 +20,6 @@ void Slow::Stack(const Status& other) { turns_ += other.GetValue(); }
 
 bool Slow::BlocksMove() const { return true; }
 
-bool Slow::TryBlockAbility() { return false; }
-
-int Slow::AbsorbDamage(int damage) { return damage; }
-
-int Slow::GetAttackBonus() const { return 0; }
-
-std::shared_ptr<Item> Slow::TakeItem() { return nullptr; }
-
 int Slow::EndTurn() {
 	if (just_applied_) {
 		just_applied_ = false;

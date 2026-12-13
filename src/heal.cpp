@@ -11,11 +11,7 @@ std::string Heal::GetDescription() const {
 
 int Heal::GetEnergyCost() const { return kEnergyCost; }
 
-bool Heal::NeedsTarget() const { return false; }
-
-int Heal::GetRange() const { return 0; }
-
-bool Heal::Use(Robot& user, Field&, int, int) {
+bool Heal::Use(Robot& user) {
 	const BoundedValue& health = user.GetHealth();
 	int extra = health.GetCurrent() + amount_ - health.GetMaximum();
 	user.Heal(amount_);

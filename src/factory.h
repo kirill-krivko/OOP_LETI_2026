@@ -21,6 +21,7 @@ public:
 	void SetPosition(int x, int y);
 
 private:
+	friend class SaveFile;
 	int production_period_;
 	int turns_until_production_;
 	BoundedValue health_;

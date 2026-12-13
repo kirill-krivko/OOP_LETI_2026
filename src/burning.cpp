@@ -18,16 +18,6 @@ std::shared_ptr<Status> Burning::Clone() const {
 
 void Burning::Stack(const Status& other) { turns_ += other.GetValue(); }
 
-bool Burning::BlocksMove() const { return false; }
-
-bool Burning::TryBlockAbility() { return false; }
-
-int Burning::AbsorbDamage(int damage) { return damage; }
-
-int Burning::GetAttackBonus() const { return 0; }
-
-std::shared_ptr<Item> Burning::TakeItem() { return nullptr; }
-
 int Burning::EndTurn() {
 	--turns_;
 	return kDamagePerTurn;

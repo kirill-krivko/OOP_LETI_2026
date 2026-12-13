@@ -2,3 +2,6 @@
 game
 /.vscode/
 /.clang-format
+/save.txt
+/save.txt.tmp
+/*.log

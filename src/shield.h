@@ -2,8 +2,10 @@
 #define SHIELD_H_
 
 #include "status.h"
+#include "damage_absorber.h"
+#include "stackable_status.h"
 
-class Shield : public Status {
+class Shield : public Status, public StackableStatus, public DamageAbsorber {
 public:
 	explicit Shield(int amount);
 
@@ -12,12 +14,7 @@ public:
 	std::shared_ptr<Status> Clone() const override;
 	void Stack(const Status& other) override;
 
-	bool BlocksMove() const override;
-	bool TryBlockAbility() override;
 	int AbsorbDamage(int damage) override;
-	int GetAttackBonus() const override;
-	std::shared_ptr<Item> TakeItem() override;
-	int EndTurn() override;
 	bool IsExpired() const override;
 
 private:

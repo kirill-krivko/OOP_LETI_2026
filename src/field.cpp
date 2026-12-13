@@ -45,6 +45,22 @@ bool Field::IsFreeArea(int x, int y, int size) const {
 	return true;
 }
 
+void Field::SetTerrain(int x, int y, bool passable, int difficulty) {
+	if (!IsFree(x, y) || difficulty < 0 || difficulty > kSwamp) {
+		throw std::invalid_argument("invalid terrain cell");
+	}
+	Cell& cell = cells_[ToIndex(x, y)];
+	cell.SetPassable(passable);
+	cell.SetDifficulty(difficulty);
+}
+
+void Field::AddCellStatus(int x, int y, const Status& status) {
+	if (!IsPassable(x, y) || GetFactoryAt(x, y) != nullptr) {
+		throw std::invalid_argument("invalid status cell");
+	}
+	cells_[ToIndex(x, y)].AddStatus(status);
+}
+
 void Field::GenerateWalls(double wall_chance) {
 	std::bernoulli_distribution is_wall(wall_chance);
 	for (int y = 0; y < height_; ++y) {
@@ -174,6 +190,13 @@ int Field::GetEnemyCount() const {
 void Field::AddFactory(const Factory& factory, int x, int y) {
 	if (!IsFreeArea(x, y, Factory::kSize)) {
 		throw std::invalid_argument("factory area is not free");
+	}
+	for (int dy = 0; dy < Factory::kSize; ++dy) {
+		for (int dx = 0; dx < Factory::kSize; ++dx) {
+			if (HasStatuses(x + dx, y + dy)) {
+				throw std::invalid_argument("factory overlaps a status cell");
+			}
+		}
 	}
 	factories_.push_back(factory);
 	Factory* added = &factories_.back();

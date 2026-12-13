@@ -6,6 +6,8 @@
 
 #include "status.h"
 
+class Item;
+
 class StatusSet {
 public:
 	StatusSet() = default;

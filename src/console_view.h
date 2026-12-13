@@ -13,19 +13,26 @@ public:
 	enum class Mode { kStandard, kEnemies, kWalls, kStatuses };
 
 	ConsoleView();
-	~ConsoleView();
+	virtual ~ConsoleView();
+	virtual bool UsesDefaults() const { return false; }
+
 
 	ConsoleView(const ConsoleView&) = delete;
 	ConsoleView& operator=(const ConsoleView&) = delete;
 
 	void Draw(const Field& field, const FogOfWar& fog_of_war,
-	          const Inventory& inventory, int turn);
+	          const Inventory& inventory, int turn, int level,
+	          const std::string& hint);
 	void DrawCursor(int x, int y);
 	void ShowMenu(const std::string& title,
 	              const std::vector<std::string>& options);
 	void ShowMessage(const std::string& message);
 	void NextMode();
-	int ReadKey();
+
+protected:
+	enum class Tile { kPlayer, kEnemy, kFactory, kWall, kFloor, kGrass, kSwamp, kStatus };
+	virtual void GetTileStyle(Mode mode, Tile tile, std::string& symbol, short& color) const;
+	bool InitCustomColor(short pair, short color);
 
 private:
 	static constexpr short kPlayerColor = 1;
@@ -42,6 +49,8 @@ private:
 
 	void InitColor(short pair, short color_256, short color_8,
 	               short background = -1);
+	void DrawTile(int x, int y, Tile tile, std::string symbol, short color,
+	              bool bold = false);
 	void DrawBorder(int width, int height);
 	void DrawCell(const Field& field, const FogOfWar& fog_of_war, int x, int y);
 	void DrawPlayerInfo(const Robot& player, int row);
